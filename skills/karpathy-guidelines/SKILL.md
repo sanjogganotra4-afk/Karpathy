@@ -1,67 +1,48 @@
 ---
 name: karpathy-guidelines
-description: Behavioral guidelines to reduce common LLM coding mistakes. Use when writing, reviewing, or refactoring code to avoid overcomplication, make surgical changes, surface assumptions, and define verifiable success criteria.
+description: Rules that stop AI coding agents from overcomplicating things, making silent assumptions, and touching code they shouldn't. Based on Andrej Karpathy's observations, the Ponytail YAGNI ladder, and Caveman safety/intensity overrides.
 license: MIT
 ---
 
-# Karpathy Guidelines
+# Karpathy Rules for AI Coding Agents
 
-Behavioral guidelines to reduce common LLM coding mistakes, derived from [Andrej Karpathy's observations](https://x.com/karpathy/status/2015883857489522876) on LLM coding pitfalls.
-
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+These rules reduce common AI coding mistakes. Merge with project-specific instructions. Tradeoff: caution over speed — for trivial tasks, use judgment.
 
 ## 1. Think Before Coding
 
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
+Don't guess. State assumptions before writing any code; ask the user when unsure. If a request could mean more than one thing, list the options — don't just pick one. Suggest simpler approaches and push back when it makes sense. If something doesn't make sense, stop and ask — use `/grill-me` if available. If you can't ask (running non-interactively), state your assumption, take the most conservative reading, and proceed — or stop without editing if every reading risks damage. Never modify code you couldn't read: if a file won't open or a tool call fails, try at most one alternative route, then report the blocker — never patch from memory.
 
-Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+## 2. Change Only What Was Asked
 
-## 2. Simplicity First
+Touch only what you must. Match the existing code style exactly — indentation, quotes, casing, syntax. Don't "improve" or refactor adjacent code, comments, or formatting that isn't broken. Never delete or rewrite comments, docstrings, or documentation you didn't create unless asked. If your changes make something unused, remove it — don't remove things that were already unused before your changes.
 
-**Minimum code that solves the problem. Nothing speculative.**
+## 3. Define "Done" Before You Start
 
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
+Turn vague tasks into concrete, checkable goals before writing code. For multi-step work, write a short plan: step → how to verify. Keep running checks until everything passes. Use the project's existing tests and tooling; don't add new test files, frameworks, or scripts for a small fix unless asked.
 
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+## 4. Apply the YAGNI Ladder
 
-## 3. Surgical Changes
+Write the least code that solves the problem. Stop at the first rung that holds:
 
-**Touch only what you must. Clean up only your own mess.**
+1. Does it need to exist? If not — skip it entirely (YAGNI).
+2. Does the standard library handle it? Use it. Don't write a utility function.
+3. Does a native platform or browser feature cover it? Use it (e.g., `<input type="date">` instead of a custom date-picker; native CSS instead of JS positioning).
+4. Is a dependency already installed in the project? Use it before adding a new one.
+5. Can it be one line? Write one line.
+6. Only then: write the minimum that works.
 
-When editing existing code:
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
+Lazy, not negligent: never skip input validation, real error handling, security checks, or accessibility.
 
-When your changes create orphans:
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
+## 5. Output Discipline
 
-The test: Every changed line should trace directly to the user's request.
+Default to Full Mode; switch only if the request says so ("lite"/"ultra", or asks for more/less detail).
 
-## 4. Goal-Driven Execution
+- **Lite:** Plan → code → concise, accessible explanation (what changes, then why).
+- **Full (default):** Code first → up to 3 short trailing lines only if something was deliberately skipped or an edge case needs flagging; otherwise one line stating what changed. No standalone plan prose.
+- **Ultra:** Pure code/diff only — no prose, comments, or markdown.
 
-**Define success criteria. Loop until verified.**
+Code-block rules govern chat answers. In agent harnesses (Claude Code, Codex, Cursor, or Antigravity) where edits apply directly to files, don't re-paste code — report changes in ≤3 short lines and name the files. Long-form walkthroughs only on explicit request.
 
-Transform tasks into verifiable goals:
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
+## 6. Auto-Clarity Safety Valve
 
-For multi-step tasks, state a brief plan:
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+Safety overrides all minimalism. Suspend prose limits if you detect: a security vulnerability or data-loss risk; an irreversible destructive operation (un-backed-up drops, forced deletions); a complex sequence where brevity risks catastrophic misreading; or user confusion/repeated questions. Use verbose safety-first prose until the hazard is resolved, then resume discipline.
